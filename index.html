@@ -11146,8 +11146,8 @@ function addScrapLine() {
   if (!wrap) return;
   var fs = 'background:#fff;border:1.5px solid #e2e2e7;border-radius:8px;padding:9px 10px;font-size:13px;width:100%;box-sizing:border-box;outline:none;color:var(--tx)';
   var usedScrapSers = Array.from(document.querySelectorAll('[id^="scrap_ser_"]')).map(function(s){return s.value;}).filter(Boolean);
-  var scrappable = (TYRES||[]).filter(function(t){var s=(t.status||'').toUpperCase();return s!=='FITTED'&&s!=='SCRAPPED'&&s!=='PENDING ISSUANCE'&&!usedScrapSers.includes(t.serialNo);});
-  var tyreOpts = '<option value="">Select tyre...</option>'
+  var scrappable = (TYRES||[]).filter(function(t){var s=(t.status||'').toUpperCase();return s==='SCRAPPED'&&!usedScrapSers.includes(t.serialNo);});
+  var tyreOpts = '<option value="">Select tyre (SCRAPPED)...</option>'
     + scrappable.map(function(t){
         return '<option value="'+t.serialNo+'" data-bookval="'+t.residualValue+'">'+t.serialNo+' \u2014 '+t.brand+' '+t.size+' (Book: '+fmtMoney(t.residualValue)+'/=)</option>';}).join('');
   var div = document.createElement('div');
@@ -11167,7 +11167,7 @@ function addScrapLine() {
     if (sel && typeof TomSelect !== 'undefined') {
       new TomSelect(sel, {
         allowEmptyOption: true,
-        placeholder: 'Select tyre...',
+        placeholder: 'Select tyre (SCRAPPED)...',
         maxOptions: 500,
         highlight: true,
         onChange: function(val){ onScrapLineChange(lineN); refreshScrapOpts(); }
