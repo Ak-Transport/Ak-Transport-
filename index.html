@@ -10670,6 +10670,7 @@ function addFitBatLine() {
     return b.status==='FITTED' && (b.currentVehicle||'').toUpperCase()===(curVeh||'').toUpperCase();
   });
   var usedPos = fittedBats.map(function(b){return (b.currentPosition||'').toUpperCase();});
+  (BAT_FITS||[]).forEach(function(f){var st=(f.status||'').toUpperCase();if((st==='ACTIVE'||st==='PENDING ISSUANCE')&&(f.vehicle||'').toUpperCase()===(curVeh||'').toUpperCase()&&f.position)usedPos.push(String(f.position).toUpperCase());});
   // Also include positions already selected in other lines in this form
   document.querySelectorAll('[id^="fit_bat_pos_"]').forEach(function(s){
     var v=(s.value||'').toUpperCase(); if(v) usedPos.push(v);
@@ -10818,6 +10819,11 @@ async function saveFitBattery(){
     // Check position not already occupied locally
     var occBat=(BATTERIES||[]).find(function(b){return (b.status||'').toUpperCase()==='FITTED'&&(b.currentVehicle||'').toUpperCase()===vehicle.toUpperCase()&&(b.currentPosition||'').toUpperCase()===position.toUpperCase()&&String(b.batteryRef||'').trim()!==batRef;});
     if(occBat){toast('Line '+(i+1)+': '+position+' on '+vehicle+' already has battery '+occBat.batteryRef+'. Remove it first.','er');return;}
+    // Also block positions held by an ACTIVE / PENDING fitment record (not only BATTERIES status)
+    var occFit=(BAT_FITS||[]).find(function(f){var st=(f.status||'').toUpperCase();return (st==='ACTIVE'||st==='PENDING ISSUANCE')&&(f.vehicle||'').toUpperCase()===vehicle.toUpperCase()&&(f.position||'').toUpperCase()===position.toUpperCase()&&String(f.batteryRef||'').trim()!==batRef;});
+    if(occFit){toast('Line '+(i+1)+': '+position+' on '+vehicle+' is already taken by '+occFit.batteryRef+' ('+occFit.status+'). Resolve it first.','er');return;}
+    // Refuse if this reference exists more than once in inventory (data problem - would update the wrong battery)
+    if((BATTERIES||[]).filter(function(b){return String(b.batteryRef||'').trim()===batRef;}).length>1){toast('Line '+(i+1)+': Battery reference '+batRef+' is duplicated in inventory. Fix the duplicate before fitting.','er');return;}
     // Check fit date does not conflict with last removal on same vehicle+position
     var _batPosHistory=(BAT_FITS||[]).filter(function(f){
       return (f.vehicle||'').toUpperCase()===vehicle.toUpperCase()
@@ -10844,7 +10850,7 @@ async function saveFitBattery(){
   // Check truck does not already have 2 active batteries
   var activeBatsOnTruck=(BAT_FITS||[]).filter(function(f){
     return (f.vehicle||'').toUpperCase()===vehicle.toUpperCase()
-      && (f.status||'').toUpperCase()==='ACTIVE';
+      && ((f.status||'').toUpperCase()==='ACTIVE'||(f.status||'').toUpperCase()==='PENDING ISSUANCE');
   });
   if(activeBatsOnTruck.length+batLines.length>2){
     toast('Cannot fit: '+vehicle+' already has '+activeBatsOnTruck.length+' active batter'+(activeBatsOnTruck.length===1?'y':'ies')+'. Maximum is 2.','er');
@@ -12075,6 +12081,7 @@ function _buildPosOpts(tyreConfig, plate) {
     return t.status==='FITTED' && (t.currentVehicle||'').toUpperCase()===(plate||'').toUpperCase();
   });
   var usedPos = fitted.map(function(t){return (t.currentPosition||'').toUpperCase();});
+  (TYRE_FITS||[]).forEach(function(f){var st=(f.status||'').toUpperCase();if((st==='ACTIVE'||st==='PENDING ISSUANCE')&&(f.vehicle||'').toUpperCase()===(plate||'').toUpperCase()&&f.position)usedPos.push(String(f.position).toUpperCase());});
   // Only count positions from lines currently in the form (not stale DOM)
   var wrap2=document.getElementById('fit_lines_wrap');
   if(wrap2) wrap2.querySelectorAll('[id^="fit_pos_"]').forEach(function(s){
@@ -12230,6 +12237,9 @@ async function saveFitTyre() {
     // Check position not already occupied locally
     var occTyre=(TYRES||[]).find(function(t){return t.status==='FITTED'&&(t.currentVehicle||'').toUpperCase()===(vehicle||'').toUpperCase()&&(t.currentPosition||'').toUpperCase()===position.toUpperCase();});
     if(occTyre){toast('Line '+(i+1)+': '+position+' on '+vehicle+' already has tyre '+occTyre.serialNo+'. Remove it first.','er');return;}
+    // Also block positions held by an ACTIVE / PENDING ISSUANCE fitment record
+    var occTFit=(TYRE_FITS||[]).find(function(f){var st=(f.status||'').toUpperCase();return (st==='ACTIVE'||st==='PENDING ISSUANCE')&&(f.vehicle||'').toUpperCase()===(vehicle||'').toUpperCase()&&(f.position||'').toUpperCase()===position.toUpperCase()&&f.tyreSerial!==serial;});
+    if(occTFit){toast('Line '+(i+1)+': '+position+' on '+vehicle+' is already taken by tyre '+occTFit.tyreSerial+' ('+occTFit.status+'). Resolve it first.','er');return;}
     // Check fit date does not overlap with a previous tyre on the same position
     var _posHistory=(TYRE_FITS||[]).filter(function(f){
       return (f.vehicle||'').toUpperCase()===(vehicle||'').toUpperCase()
